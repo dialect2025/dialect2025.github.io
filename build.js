@@ -516,7 +516,7 @@ function renderBlocks(md, ctx = createRenderContext()) {
       continue;
     }
 
-    /* 引用（便签纸） */
+    /* 引用 */
     if (/^\s*>\s?/.test(line)) {
       const buf = [];
       while (i < lines.length && /^\s*>\s?/.test(lines[i])) {
@@ -605,6 +605,7 @@ function header(prefix, active) {
   <nav class="nav" aria-label="主导航">
     ${navItem(prefix, active, 'home', 'index.html', '⌂ 首页')}
     ${navItem(prefix, active, 'archive', 'archive.html', '✎ 文章归档')}
+    ${navItem(prefix, active, 'tags', 'tags.html', '❀ 标签')}
     ${navItem(prefix, active, 'about', 'about.html', '❀ 关于我')}
     <a class="nav-btn" href="mailto:jasmine@example.com">✉ 写信给我</a>
     <button type="button" class="nav-btn font-toggle" id="font-toggle" aria-pressed="false" title="切换字体：手写体 / 思源宋体 + Calibri">✎ 调字体</button>
@@ -746,8 +747,117 @@ ${mermaidScript}</body>
 
 /* ------------------------------ 页面生成 ------------------------------ */
 
-function tagsHtml(tags) {
-  return tags.map((t) => `<span class="tag">#${escapeHtml(t)}</span>`).join(' ');
+function tagSlug(tag) {
+  const slug = String(tag)
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, '-')
+    .replace(/[^\p{L}\p{N}_-]+/gu, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return slug || 'tag';
+}
+
+function attachPostTags(posts) {
+  const tagMap = new Map();
+  const usedSlugs = new Map();
+
+  for (const post of posts) {
+    post.tagEntries = [];
+    const seen = new Set();
+
+    for (const raw of post.tags || []) {
+      const tag = String(raw).trim();
+      if (!tag || seen.has(tag)) continue;
+      seen.add(tag);
+
+      let entry = tagMap.get(tag);
+      if (!entry) {
+        const base = tagSlug(tag);
+        let slug = base;
+        let n = 1;
+        while (usedSlugs.has(slug)) {
+          n++;
+          slug = `${base}-${n}`;
+        }
+        usedSlugs.set(slug, tag);
+        entry = { tag, slug, posts: [] };
+        tagMap.set(tag, entry);
+      }
+
+      entry.posts.push(post);
+      post.tagEntries.push(entry);
+    }
+  }
+
+  return [...tagMap.values()].sort(
+    (a, b) =>
+      b.posts.length - a.posts.length ||
+      a.tag.localeCompare(b.tag, 'zh-Hans-CN')
+  );
+}
+
+function tagsHtml(tagEntries, prefix = '') {
+  return (tagEntries || [])
+    .map(
+      (t) =>
+        `<a class="tag" href="${prefix}tags/${t.slug}.html">#${escapeHtml(
+          t.tag
+        )}</a>`
+    )
+    .join(' ');
+}
+
+function buildTagsPage(tagEntries) {
+  const cloud = tagEntries.length
+    ? tagEntries
+        .map(
+          (t) =>
+            `<a class="tag tag-cloud-item" href="tags/${t.slug}.html">#${escapeHtml(
+              t.tag
+            )} <span class="tag-count">${t.posts.length}</span></a>`
+        )
+        .join('\n      ')
+    : '<p class="archive-note">还没有标签。给文章 frontmatter 加一行 tags 就会出现在这里。</p>';
+
+  const content = `
+  <section class="panel">
+    <h1 class="page-title">标签</h1>
+    <img class="divider" src="assets/img/divider.svg" alt="">
+    <p class="archive-note">按标签找文章，一共 ${tagEntries.length} 个标签。点一下，就能看到写着这个标签的所有文章。</p>
+    <div class="tag-cloud">
+      ${cloud}
+    </div>
+  </section>`;
+
+  return htmlPage({
+    title: '标签',
+    description: '本站文章标签',
+    prefix: '',
+    active: 'tags',
+    content,
+  });
+}
+
+function buildTagPage(entry) {
+  const cards = entry.posts.map((p, i) => postCard(p, i, '../')).join('\n');
+  const content = `
+  <section class="panel">
+    <h1 class="page-title">#${escapeHtml(entry.tag)}</h1>
+    <img class="divider" src="assets/img/divider.svg" alt="">
+    <p class="archive-note">这个标签下共有 ${entry.posts.length} 篇文章。<a href="../tags.html">← 全部标签</a></p>
+  </section>
+  <div class="posts">
+${cards}
+  </div>`;
+
+  return htmlPage({
+    title: `标签：${entry.tag}`,
+    description: `标签 ${entry.tag} 下的文章`,
+    prefix: '../',
+    active: 'tags',
+    content,
+  });
 }
 
 function postCard(post, index, prefix) {
@@ -756,7 +866,7 @@ function postCard(post, index, prefix) {
       <div class="post-meta">
         <span class="date">${fmtDate(post.date)}</span>
         ${post.mood ? `<span class="mood">心情：${escapeHtml(post.mood)}</span>` : ''}
-        ${tagsHtml(post.tags)}
+        ${tagsHtml(post.tagEntries, prefix)}
       </div>
       <h2 class="post-title">
         <a href="${prefix}posts/${post.slug}.html">${escapeHtml(post.title)}</a>
@@ -870,7 +980,7 @@ function buildPost(post, posts) {
       <div class="post-meta">
         <span class="date">${fmtDate(post.date)}</span>
         ${post.mood ? `<span class="mood">心情：${escapeHtml(post.mood)}</span>` : ''}
-        ${tagsHtml(post.tags)}
+        ${tagsHtml(post.tagEntries, '../')}
       </div>
       <h1 class="article-title">${escapeHtml(post.title)}</h1>
       <img class="divider" src="../assets/img/divider.svg" alt="">
@@ -939,8 +1049,10 @@ function main() {
   }
 
   const posts = loadPosts();
+  const tagEntries = attachPostTags(posts);
 
   fs.mkdirSync(POSTS_OUT, { recursive: true });
+  fs.rmSync(path.join(ROOT, 'tags'), { recursive: true, force: true });
   for (const f of fs.readdirSync(POSTS_OUT)) {
     if (f.endsWith('.html')) fs.unlinkSync(path.join(POSTS_OUT, f));
   }
@@ -952,14 +1064,20 @@ function main() {
   writeFileSafe(path.join(ROOT, 'archive.html'), buildArchive(posts));
   writeFileSafe(path.join(ROOT, 'about.html'), buildAbout());
   writeFileSafe(path.join(ROOT, '404.html'), build404());
+  writeFileSafe(path.join(ROOT, 'tags.html'), buildTagsPage(tagEntries));
 
   for (const post of posts) {
     writeFileSafe(path.join(POSTS_OUT, `${post.slug}.html`), buildPost(post, posts));
   }
 
+  for (const entry of tagEntries) {
+    writeFileSafe(path.join(ROOT, 'tags', `${entry.slug}.html`), buildTagPage(entry));
+  }
+
   console.log(`✿ 构建完成：${posts.length} 篇文章`);
   posts.forEach((p) => console.log(`  · posts/${p.slug}.html  —  ${p.title}`));
-  console.log('  · index.html / archive.html / about.html / 404.html');
+  console.log('  · index.html / archive.html / about.html / 404.html / tags.html');
+  console.log(`  · tags/ 下 ${tagEntries.length} 个标签页`);
   console.log('直接双击 index.html 就能预览，或者用 `npx serve .` 起本地服务。');
 }
 

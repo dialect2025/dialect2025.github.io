@@ -354,6 +354,34 @@ a:focus-visible,
   transform: rotate(-1deg);
 }
 
+a.tag {
+  text-decoration: none;
+}
+
+a.tag:hover {
+  background: var(--brand-soft);
+  transform: rotate(0deg);
+}
+
+.tag-cloud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 10px;
+  margin: 18px 0 4px;
+}
+
+.tag-cloud-item {
+  padding: 3px 11px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.tag-count {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  opacity: 0.75;
+}
+
 .post-title {
   margin: 8px 0 6px;
   font-size: 27px;
@@ -691,32 +719,17 @@ a:focus-visible,
   font-weight: 700;
 }
 
-/* 引用 = 手写便签纸 */
+/* 引用 = 普通引用块 */
 .md blockquote {
-  position: relative;
   margin: 18px 0;
-  padding: 12px 18px 12px 22px;
-  color: #5a3d49;
-  background-color: var(--yellow);
-  border: 2px solid var(--ink);
-  border-left: 7px solid var(--brand);
-  border-radius: 8px 16px 10px 18px / 16px 8px 18px 10px;
-  box-shadow: 4px 4px 0 rgba(59, 42, 51, 0.15);
-  transform: rotate(-0.35deg);
-}
-
-.md blockquote::before {
-  content: "✎ 小纸条";
-  display: block;
-  margin-bottom: 2px;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: 1px;
-  color: var(--brand-dark);
+  padding: 4px 0 4px 16px;
+  color: var(--ink-soft);
+  background: transparent;
+  border-left: 4px solid var(--brand);
 }
 
 .md blockquote p {
-  margin: 4px 0;
+  margin: 6px 0;
   text-indent: 0;
 }
 

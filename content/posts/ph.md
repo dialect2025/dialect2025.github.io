@@ -1,3 +1,8 @@
+---
+date: 2026-12-16
+tags: [平话, 音韵]
+---
+
 玉林Toi Tai Koi Kai都是oi
 
 显然，后期发生了*aj→oj
