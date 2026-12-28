@@ -82,12 +82,15 @@ function parseFrontmatter(raw) {
 }
 
 function makeExcerpt(body) {
-  const plain = body
+  const plain = extractDefinitions(String(body)).body
     .replace(/```[\s\S]*?```/g, ' ')
     .replace(/^#{1,6}\s+/gm, '')
     .replace(/^\s*>\s?/gm, '')
+    .replace(/\[\^[^\]]+\]/g, '')
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/\[([^\]]+)\]\[[^\]]*\]/g, '$1')
     .replace(/[*_`#>~]/g, '')
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/\s+/g, ' ')
     .trim();
   return plain.length > 100 ? plain.slice(0, 100) + '…' : plain;
@@ -139,7 +142,160 @@ function loadPosts() {
 
 /* ----------------------------- Markdown ------------------------------ */
 
-function renderInline(text) {
+function createRenderContext() {
+  return {
+    footnotes: new Map(),
+    linkDefs: new Map(),
+    usedFootnotes: [],
+    footnoteById: new Map(),
+    footnoteCount: 0,
+    footnoteStack: [],
+  };
+}
+
+function extractDefinitions(md) {
+  const lines = String(md).replace(/\r\n?/g, '\n').split('\n');
+  const body = [];
+  const footnotes = new Map();
+  const linkDefs = new Map();
+  let inFence = false;
+  let i = 0;
+
+  while (i < lines.length) {
+    const line = lines[i];
+
+    if (/^\s{0,3}```/.test(line)) {
+      inFence = !inFence;
+      body.push(line);
+      i++;
+      continue;
+    }
+
+    if (!inFence) {
+      // 脚注定义：[^id]: 内容，支持缩进的续行
+      const fn = line.match(/^ {0,3}\[\^([^\]]+)\]:[ \t]*(.*)$/);
+      if (fn) {
+        const id = fn[1].trim().toLowerCase();
+        const content = [fn[2]];
+        i++;
+        while (i < lines.length) {
+          const next = lines[i];
+          if (/^( {2,}|\t)/.test(next)) {
+            content.push(next.replace(/^( {2,}|\t)/, ''));
+            i++;
+          } else if (!next.trim()) {
+            let j = i + 1;
+            while (j < lines.length && !lines[j].trim()) j++;
+            if (j < lines.length && /^( {2,}|\t)/.test(lines[j])) {
+              content.push('');
+              i++;
+            } else {
+              break;
+            }
+          } else {
+            break;
+          }
+        }
+        footnotes.set(id, content.join('\n').trim());
+        continue;
+      }
+
+      // 引用式链接定义：[id]: url "title"
+      const ref = line.match(
+        /^ {0,3}\[([^\]]+)\]:[ \t]*(?:<([^>]+)>|(\S+))(?:[ \t]+(?:"([^"]*)"|'([^']*)'|\(([^)]*)\)))?[ \t]*$/
+      );
+      if (ref && !ref[1].trim().startsWith('^')) {
+        linkDefs.set(ref[1].trim().toLowerCase(), {
+          url: ref[2] || ref[3],
+          title: ref[4] || ref[5] || ref[6] || '',
+        });
+        i++;
+        continue;
+      }
+    }
+
+    body.push(line);
+    i++;
+  }
+
+  return { body: body.join('\n'), footnotes, linkDefs };
+}
+
+function linkHtml(labelHtml, url, title) {
+  const href = escapeHtml(url);
+  const titleAttr = title ? ` title="${escapeHtml(title)}"` : '';
+  const external = /^(?:https?:)?\/\//i.test(url)
+    ? ' target="_blank" rel="noopener noreferrer"'
+    : '';
+  return `<a href="${href}"${titleAttr}${external}>${labelHtml}</a>`;
+}
+
+function footnoteRef(id, ctx) {
+  const key = String(id).trim().toLowerCase();
+  if (!ctx.footnotes.has(key)) return null;
+  if (ctx.footnoteStack.includes(key)) return null;
+
+  let info = ctx.footnoteById.get(key);
+  if (!info) {
+    ctx.footnoteCount += 1;
+    info = {
+      id: key,
+      number: ctx.footnoteCount,
+      content: ctx.footnotes.get(key),
+      refs: [],
+    };
+    ctx.footnoteById.set(key, info);
+    ctx.usedFootnotes.push(info);
+  }
+
+  info.refs.push(info.refs.length + 1);
+  const refNumber = info.refs.length;
+  const refId =
+    refNumber === 1 ? `fnref-${info.number}` : `fnref-${info.number}-${refNumber}`;
+  return `<sup class="footnote-ref" id="${refId}"><a href="#fn-${info.number}" role="doc-noteref" aria-label="脚注 ${info.number}">[${info.number}]</a></sup>`;
+}
+
+function renderFootnotes(ctx) {
+  const items = [];
+  let index = 0;
+
+  while (index < ctx.usedFootnotes.length) {
+    const info = ctx.usedFootnotes[index];
+    index += 1;
+
+    ctx.footnoteStack.push(info.id);
+    let contentHtml = renderBlocks(info.content, ctx);
+    ctx.footnoteStack.pop();
+
+    if (
+      /^<p>[\s\S]*<\/p>$/.test(contentHtml) &&
+      (contentHtml.match(/<p>/g) || []).length === 1
+    ) {
+      contentHtml = contentHtml.slice(3, -4);
+    }
+
+    const backrefs = info.refs
+      .map((n) => {
+        const refId =
+          n === 1 ? `fnref-${info.number}` : `fnref-${info.number}-${n}`;
+        return `<a class="footnote-backref" href="#${refId}" aria-label="返回正文">↩</a>`;
+      })
+      .join(' ');
+
+    items.push(
+      `<li id="fn-${info.number}">${contentHtml}${
+        contentHtml ? ' ' : ''
+      }${backrefs}</li>`
+    );
+  }
+
+  return `\n<section class="footnotes" aria-label="脚注">\n<ol>\n${items.join(
+    '\n'
+  )}\n</ol>\n</section>`;
+}
+
+function renderInline(text, ctx) {
+  if (!ctx) ctx = createRenderContext();
   const keep = [];
   const stash = (html) => {
     keep.push(html);
@@ -151,17 +307,72 @@ function renderInline(text) {
   // 行内代码：先保护起来，避免里面的 * _ < 被当成 Markdown/HTML
   s = s.replace(/`([^`]+)`/g, (_, c) => stash(`<code>${escapeHtml(c)}</code>`));
 
+  // Markdown 自动链接：<https://example.com> / <mailto:a@b.com>
+  s = s.replace(/<((?:https?:\/\/|mailto:)[^\s<>]+)>/gi, (_, url) => {
+    const display = url.replace(/^mailto:/i, '');
+    return stash(linkHtml(escapeHtml(display), url, ''));
+  });
+
   // 允许正文里直接写行内 HTML（如 <sub>、<sup>、<br>），只保留标签本身
   s = s.replace(/<\/?[a-zA-Z][a-zA-Z0-9-]*(?:\s[^<>]*?)?\/?>/g, (tag) => stash(tag));
 
-  s = escapeHtml(s);
+  // 脚注引用：[^id]
+  s = s.replace(/\[\^([^\]\n]+)\]/g, (m, id) => {
+    const html = footnoteRef(id, ctx);
+    return html ? stash(html) : m;
+  });
 
-  s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_, alt, url) => {
-    return stash(`<img src="${url}" alt="${alt}" loading="lazy">`);
+  // 图片：![alt](url "title")
+  s = s.replace(
+    /!\[([^\]]*)\]\(\s*((?:[^()\s]|\([^()\s]*\))+)(?:\s+["']([^"']*)["'])?\s*\)/g,
+    (_, alt, url, title) =>
+      stash(
+        `<img src="${escapeHtml(url)}" alt="${escapeHtml(
+          alt
+        )}" loading="lazy"${
+          title ? ` title="${escapeHtml(title)}"` : ''
+        }>`
+      )
+  );
+
+  // 行内链接：[文字](url "title")
+  s = s.replace(
+    /\[([^\]]+)\]\(\s*((?:[^()\s]|\([^()\s]*\))+)(?:\s+["']([^"']*)["'])?\s*\)/g,
+    (_, label, url, title) =>
+      stash(linkHtml(renderInline(label, ctx), url, title || ''))
+  );
+
+  // 引用式链接：[文字][id] 或 [文字][]
+  s = s.replace(/\[([^\]\n]+)\]\[([^\]\n]*)\]/g, (m, label, refId) => {
+    const def = ctx.linkDefs.get(String(refId || label).trim().toLowerCase());
+    if (!def) return m;
+    return stash(linkHtml(renderInline(label, ctx), def.url, def.title));
   });
-  s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label, url) => {
-    return stash(`<a href="${url}">${label}</a>`);
+
+  // 简写引用式链接：[id]
+  s = s.replace(/\[([^\]\n]+)\](?![(\[])/g, (m, refId) => {
+    const def = ctx.linkDefs.get(String(refId).trim().toLowerCase());
+    if (!def) return m;
+    return stash(linkHtml(renderInline(refId, ctx), def.url, def.title));
   });
+
+  // 裸链接：https://... 或 www....
+  s = s.replace(
+    /(^|[\s(（【「>])((?:https?:\/\/|www\.)[^\s<)\]}>）】」，。；：！？、]+)/g,
+    (m, pre, rawUrl) => {
+      let url = rawUrl;
+      let trail = '';
+      while (/[.,;:!?，。；：！？、]$/.test(url)) {
+        trail = url.slice(-1) + trail;
+        url = url.slice(0, -1);
+      }
+      if (!url) return m;
+      const href = /^www\./i.test(url) ? `https://${url}` : url;
+      return `${pre}${stash(linkHtml(escapeHtml(url), href, ''))}${trail}`;
+    }
+  );
+
+  s = escapeHtml(s);
 
   // 只强调真正包裹文字的部分；像 *ɑŋ | *aŋ 这种音标星号保持原样
   s = s.replace(/\*\*([^*\n]+?)\*\*/g, (m, c) =>
@@ -169,7 +380,7 @@ function renderInline(text) {
   );
   s = s.replace(/~~([^~\n]+?)~~/g, '<del>$1</del>');
   s = s.replace(
-    /(^|[\s(\[（【，。；：、>])\*(?![\s*])([^*\n]*?[^\s*])\*(?=$|[\s)\]}）】，。；：、！？!?.,;:>])/g,
+    /(^|[\s(\[（【，。；：、>])\*(?![\s*])([^*\n]*?[^\s*])\*(?=$|[\s)\]}\）】，。；：、！？!?.,;:>])/g,
     (m, pre, c) => `${pre}<em>${c}</em>`
   );
 
@@ -212,7 +423,7 @@ function isBlockStart(lines, i) {
   );
 }
 
-function renderBlocks(md) {
+function renderBlocks(md, ctx = createRenderContext()) {
   const lines = String(md).replace(/\r\n?/g, '\n').split('\n');
   const out = [];
   let i = 0;
@@ -253,7 +464,7 @@ function renderBlocks(md) {
     const h = line.match(/^\s{0,3}(#{1,6})\s+(.*)$/);
     if (h) {
       const level = h[1].length;
-      out.push(`<h${level}>${renderInline(h[2].trim())}</h${level}>`);
+      out.push(`<h${level}>${renderInline(h[2].trim(), ctx)}</h${level}>`);
       i++;
       continue;
     }
@@ -286,13 +497,13 @@ function renderBlocks(md) {
       const alignAttr = (idx) =>
         aligns[idx] ? ` style="text-align:${aligns[idx]}"` : '';
       const headHtml = header
-        .map((c, idx) => `<th${alignAttr(idx)}>${renderInline(c)}</th>`)
+        .map((c, idx) => `<th${alignAttr(idx)}>${renderInline(c, ctx)}</th>`)
         .join('');
       const bodyHtml = rows
         .map(
           (row) =>
             `<tr>${row
-              .map((c, idx) => `<td${alignAttr(idx)}>${renderInline(c)}</td>`)
+              .map((c, idx) => `<td${alignAttr(idx)}>${renderInline(c, ctx)}</td>`)
               .join('')}</tr>`
         )
         .join('');
@@ -312,7 +523,7 @@ function renderBlocks(md) {
         buf.push(lines[i].replace(/^\s*>\s?/, ''));
         i++;
       }
-      out.push(`<blockquote>${renderBlocks(buf.join('\n'))}</blockquote>`);
+      out.push(`<blockquote>${renderBlocks(buf.join('\n'), ctx)}</blockquote>`);
       continue;
     }
 
@@ -324,7 +535,7 @@ function renderBlocks(md) {
         i++;
       }
       out.push(
-        `<ul>${items.map((t) => `<li>${renderInline(t)}</li>`).join('')}</ul>`
+        `<ul>${items.map((t) => `<li>${renderInline(t, ctx)}</li>`).join('')}</ul>`
       );
       continue;
     }
@@ -337,7 +548,7 @@ function renderBlocks(md) {
         i++;
       }
       out.push(
-        `<ol>${items.map((t) => `<li>${renderInline(t)}</li>`).join('')}</ol>`
+        `<ol>${items.map((t) => `<li>${renderInline(t, ctx)}</li>`).join('')}</ol>`
       );
       continue;
     }
@@ -352,7 +563,7 @@ function renderBlocks(md) {
       buf.push(lines[i]);
       i++;
     }
-    const html = renderInline(buf.join('\n')).replace(/\n/g, '<br>');
+    const html = renderInline(buf.join('\n'), ctx).replace(/\n/g, '<br>');
     out.push(`<p>${html}</p>`);
   }
 
@@ -360,7 +571,13 @@ function renderBlocks(md) {
 }
 
 function renderMarkdown(md) {
-  return renderBlocks(md);
+  const ctx = createRenderContext();
+  const { body, footnotes, linkDefs } = extractDefinitions(md);
+  ctx.footnotes = footnotes;
+  ctx.linkDefs = linkDefs;
+  let html = renderBlocks(body, ctx);
+  if (ctx.usedFootnotes.length) html += renderFootnotes(ctx);
+  return html;
 }
 
 /* ------------------------------ 模板零件 ------------------------------ */
@@ -390,6 +607,7 @@ function header(prefix, active) {
     ${navItem(prefix, active, 'archive', 'archive.html', '✎ 文章归档')}
     ${navItem(prefix, active, 'about', 'about.html', '❀ 关于我')}
     <a class="nav-btn" href="mailto:jasmine@example.com">✉ 写信给我</a>
+    <button type="button" class="nav-btn font-toggle" id="font-toggle" aria-pressed="false" title="切换字体：手写体 / 思源宋体 + Calibri">✎ 调字体</button>
   </nav>`;
 }
 
@@ -496,6 +714,15 @@ function htmlPage({ title, description, prefix = '', active = '', content }) {
   <meta name="description" content="${escapeHtml(description || '手绘 90s 风格的个人小站')}">
   <meta name="author" content="Fleur">
   <link rel="icon" href="${prefix}assets/img/favicon.svg" type="image/svg+xml">
+  <script>
+    (function () {
+      try {
+        if (localStorage.getItem('jasmine_font') === 'serif') {
+          document.documentElement.setAttribute('data-font', 'serif');
+        }
+      } catch (e) {}
+    })();
+  </script>
   <link rel="stylesheet" href="${prefix}assets/css/style.css">
   <script src="${prefix}assets/js/retro.js" defer></script>
 </head>

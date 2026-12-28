@@ -7,6 +7,15 @@
   <meta name="description" content="一、平话和粤语有何种区别？ 添加图片注释，不超过 140 字（可选） 这张图片展示了平话和粤语的核心区别：江二和山二是否平行。 梗摄二等的读音，是官话与六南的核心区别。 - 北系方言：若能区分一二等，…">
   <meta name="author" content="Fleur">
   <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+  <script>
+    (function () {
+      try {
+        if (localStorage.getItem('jasmine_font') === 'serif') {
+          document.documentElement.setAttribute('data-font', 'serif');
+        }
+      } catch (e) {}
+    })();
+  </script>
   <link rel="stylesheet" href="../assets/css/style.css">
   <script src="../assets/js/retro.js" defer></script>
 </head>
@@ -30,6 +39,7 @@
     <a class="nav-btn" href="../archive.html">✎ 文章归档</a>
     <a class="nav-btn" href="../about.html">❀ 关于我</a>
     <a class="nav-btn" href="mailto:jasmine@example.com">✉ 写信给我</a>
+    <button type="button" class="nav-btn font-toggle" id="font-toggle" aria-pressed="false" title="切换字体：手写体 / 思源宋体 + Calibri">✎ 调字体</button>
   </nav>
     <div class="layout">
       <main class="main">
@@ -87,7 +97,7 @@
 <p>部分人说，这证明平话分为“粤语平话”和“幽灵平话”两种。还说，因为越南语借用了“幽灵平话”，所以，平话是粤语的上游，因此，粤语不是起源于广州，而是起源于南宁甚至桂林，这种观点完全地荒诞不经！</p>
     </div>
     <div class="post-nav">
-      <span class="post-nav-empty">← 已经是最新一篇啦</span>
+      <a class="btn btn-small" href="# 对西北方言若干问题的分析.html" title="对西北方言若干问题的分析">← 上一篇</a>
       <a class="btn btn-small" href="../index.html">⌂ 回到小屋</a>
       <a class="btn btn-small" href="江山同音字表.html" title="江山同音字表">下一篇 →</a>
     </div>

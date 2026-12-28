@@ -7,6 +7,15 @@
   <meta name="description" content="大分区 建议分为三个分区。分别是：淮西、淮扬、淮北、类吴 淮西 淮西的定义待定，包括以下方言： 01 宁庐 见二读细音为主。以南京、合肥为代表。 宁庐类没什么可说的。音典按照庄遇入果分成了南京类 和 …">
   <meta name="author" content="Fleur">
   <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+  <script>
+    (function () {
+      try {
+        if (localStorage.getItem('jasmine_font') === 'serif') {
+          document.documentElement.setAttribute('data-font', 'serif');
+        }
+      } catch (e) {}
+    })();
+  </script>
   <link rel="stylesheet" href="../assets/css/style.css">
   <script src="../assets/js/retro.js" defer></script>
 </head>
@@ -30,6 +39,7 @@
     <a class="nav-btn" href="../archive.html">✎ 文章归档</a>
     <a class="nav-btn" href="../about.html">❀ 关于我</a>
     <a class="nav-btn" href="mailto:jasmine@example.com">✉ 写信给我</a>
+    <button type="button" class="nav-btn font-toggle" id="font-toggle" aria-pressed="false" title="切换字体：手写体 / 思源宋体 + Calibri">✎ 调字体</button>
   </nav>
     <div class="layout">
       <main class="main">

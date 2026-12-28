@@ -7,6 +7,15 @@
   <meta name="description" content="本站 · 一个手绘风格的个人小站，写点 Markdown，养几朵花。">
   <meta name="author" content="Fleur">
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <script>
+    (function () {
+      try {
+        if (localStorage.getItem('jasmine_font') === 'serif') {
+          document.documentElement.setAttribute('data-font', 'serif');
+        }
+      } catch (e) {}
+    })();
+  </script>
   <link rel="stylesheet" href="assets/css/style.css">
   <script src="assets/js/retro.js" defer></script>
 </head>
@@ -30,6 +39,7 @@
     <a class="nav-btn" href="archive.html">✎ 文章归档</a>
     <a class="nav-btn" href="about.html">❀ 关于我</a>
     <a class="nav-btn" href="mailto:jasmine@example.com">✉ 写信给我</a>
+    <button type="button" class="nav-btn font-toggle" id="font-toggle" aria-pressed="false" title="切换字体：手写体 / 思源宋体 + Calibri">✎ 调字体</button>
   </nav>
     <div class="layout">
       <main class="main">
@@ -45,18 +55,31 @@
   <div class="posts">
 <article class="post-card" style="--tilt: -0.45deg">
       <div class="post-meta">
+        <span class="date">2026.12.28</span>
+        
+        
+      </div>
+      <h2 class="post-title">
+        <a href="posts/# 对西北方言若干问题的分析.html">对西北方言若干问题的分析</a>
+        <span class="blink new-badge">NEW!</span>
+      </h2>
+      <p class="post-excerpt">1.兰银方言的来源问题 1.1 银川 银川方言来自南京的观点主要是上下江说的。上下江认为，银川方言是“南京型平翘”（花：这个其实是泗夏型），且银川阴阳入归去不分，所以，其不是北系，而是南京方言岛。 这…</p>
+      <a class="btn" href="posts/# 对西北方言若干问题的分析.html">阅读全文 →</a>
+    </article>
+<article class="post-card" style="--tilt: 0.4deg">
+      <div class="post-meta">
         <span class="date">2026.12.22</span>
         
         
       </div>
       <h2 class="post-title">
         <a href="posts/PH22.html">论论平话</a>
-        <span class="blink new-badge">NEW!</span>
+        
       </h2>
       <p class="post-excerpt">一、平话和粤语有何种区别？ 添加图片注释，不超过 140 字（可选） 这张图片展示了平话和粤语的核心区别：江二和山二是否平行。 梗摄二等的读音，是官话与六南的核心区别。 - 北系方言：若能区分一二等，…</p>
       <a class="btn" href="posts/PH22.html">阅读全文 →</a>
     </article>
-<article class="post-card" style="--tilt: 0.4deg">
+<article class="post-card" style="--tilt: -0.45deg">
       <div class="post-meta">
         <span class="date">2026.12.18</span>
         
@@ -69,7 +92,7 @@
       <p class="post-excerpt">江山腔（江山） 浙江 · 衢州 · 江山 · 浙南－衢信－三山 · 2893 同音字表 · 52 個韻母 · 每韻之下按聲母排列 æ - p［3］摆［5］拜 - pʰ［3］破&lt;sub1,形容词&lt;/su…</p>
       <a class="btn" href="posts/江山同音字表.html">阅读全文 →</a>
     </article>
-<article class="post-card" style="--tilt: -0.45deg">
+<article class="post-card" style="--tilt: 0.4deg">
       <div class="post-meta">
         <span class="date">2026.12.18</span>
         
@@ -82,7 +105,7 @@
       <p class="post-excerpt">玉山腔（玉山） 江西 · 上饒 · 玉山 · 浙南－衢信－三山 · 3646 同音字表 · 51 個韻母 · 每韻之下按聲母排列 ɐɯ - p［1］包胞［3］保堡寶褒飽［5］報爆豹 - pʰ［1］□&lt;…</p>
       <a class="btn" href="posts/玉山同音字表.html">阅读全文 →</a>
     </article>
-<article class="post-card" style="--tilt: 0.4deg">
+<article class="post-card" style="--tilt: -0.45deg">
       <div class="post-meta">
         <span class="date">2026.12.18</span>
         
@@ -95,7 +118,7 @@
       <p class="post-excerpt">開化話（開化） 浙江 · 衢州 · 開化 · 浙南－衢信－三山 · 3336 同音字表 · 50 個韻母 · 每韻之下按聲母排列 e - p［1］卑杯碑［3］痱［5］背&lt;sub脊背&lt;/sub輩 - p…</p>
       <a class="btn" href="posts/開化同音字表.html">阅读全文 →</a>
     </article>
-<article class="post-card" style="--tilt: -0.45deg">
+<article class="post-card" style="--tilt: 0.4deg">
       <div class="post-meta">
         <span class="date">2026.12.16</span>
         
@@ -108,7 +131,7 @@
       <p class="post-excerpt">玉林Toi Tai Koi Kai都是oi 显然，后期发生了aj→oj 玉林 寒on=间on 开oi=街oi 带oi=来oi 宾阳 寒øn≠间an 开ø≠街ai 带ai=来ai 显然，宾阳平话是在区分…</p>
       <a class="btn" href="posts/ph.html">阅读全文 →</a>
     </article>
-<article class="post-card" style="--tilt: 0.4deg">
+<article class="post-card" style="--tilt: -0.45deg">
       <div class="post-meta">
         <span class="date">2026.12.06</span>
         
@@ -121,7 +144,7 @@
       <p class="post-excerpt">大分区 建议分为三个分区。分别是：淮西、淮扬、淮北、类吴 淮西 淮西的定义待定，包括以下方言： 01 宁庐 见二读细音为主。以南京、合肥为代表。 宁庐类没什么可说的。音典按照庄遇入果分成了南京类 和 …</p>
       <a class="btn" href="posts/jianghuai.html">阅读全文 →</a>
     </article>
-<article class="post-card" style="--tilt: -0.45deg">
+<article class="post-card" style="--tilt: 0.4deg">
       <div class="post-meta">
         <span class="date">2026.11.27</span>
         

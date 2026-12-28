@@ -7,6 +7,15 @@
   <meta name="description" content="本站的全部文章归档">
   <meta name="author" content="Fleur">
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <script>
+    (function () {
+      try {
+        if (localStorage.getItem('jasmine_font') === 'serif') {
+          document.documentElement.setAttribute('data-font', 'serif');
+        }
+      } catch (e) {}
+    })();
+  </script>
   <link rel="stylesheet" href="assets/css/style.css">
   <script src="assets/js/retro.js" defer></script>
 </head>
@@ -30,6 +39,7 @@
     <a class="nav-btn is-active" href="archive.html">✎ 文章归档</a>
     <a class="nav-btn" href="about.html">❀ 关于我</a>
     <a class="nav-btn" href="mailto:jasmine@example.com">✉ 写信给我</a>
+    <button type="button" class="nav-btn font-toggle" id="font-toggle" aria-pressed="false" title="切换字体：手写体 / 思源宋体 + Calibri">✎ 调字体</button>
   </nav>
     <div class="layout">
       <main class="main">
@@ -37,11 +47,11 @@
   <section class="panel">
     <h1 class="page-title">文章归档</h1>
     <img class="divider" src="assets/img/divider.svg" alt="">
-    <p class="archive-note">按年份整理，一共 7 篇。旧的在上，新的在下……才怪，新的在最上面。</p>
+    <p class="archive-note">按年份整理，一共 8 篇。旧的在上，新的在下……才怪，新的在最上面。</p>
     
     <h2 class="year-title">2026 年</h2>
     <ul class="archive-list">
-      <li><span class="archive-date">2026.12.22</span><a href="posts/PH22.html">论论平话</a></li><li><span class="archive-date">2026.12.18</span><a href="posts/江山同音字表.html">江山同音字表</a></li><li><span class="archive-date">2026.12.18</span><a href="posts/玉山同音字表.html">玉山同音字表</a></li><li><span class="archive-date">2026.12.18</span><a href="posts/開化同音字表.html">開化同音字表</a></li><li><span class="archive-date">2026.12.16</span><a href="posts/ph.html">ph</a></li><li><span class="archive-date">2026.12.06</span><a href="posts/jianghuai.html">江淮官话分区建议</a></li><li><span class="archive-date">2026.11.27</span><a href="posts/readme.html">汉字音典西北分区（除晋语）</a></li>
+      <li><span class="archive-date">2026.12.28</span><a href="posts/# 对西北方言若干问题的分析.html">对西北方言若干问题的分析</a></li><li><span class="archive-date">2026.12.22</span><a href="posts/PH22.html">论论平话</a></li><li><span class="archive-date">2026.12.18</span><a href="posts/江山同音字表.html">江山同音字表</a></li><li><span class="archive-date">2026.12.18</span><a href="posts/玉山同音字表.html">玉山同音字表</a></li><li><span class="archive-date">2026.12.18</span><a href="posts/開化同音字表.html">開化同音字表</a></li><li><span class="archive-date">2026.12.16</span><a href="posts/ph.html">ph</a></li><li><span class="archive-date">2026.12.06</span><a href="posts/jianghuai.html">江淮官话分区建议</a></li><li><span class="archive-date">2026.11.27</span><a href="posts/readme.html">汉字音典西北分区（除晋语）</a></li>
     </ul>
   </section>
       </main>

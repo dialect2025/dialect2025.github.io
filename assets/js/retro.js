@@ -36,6 +36,35 @@
     setInterval(tick, 1000);
   }
 
+  /* ---------- 调字体：手写体 <-> 思源宋体（中文）+ Calibri（西文） ---------- */
+  var FONT_KEY = 'jasmine_font';
+  var fontBtn = document.getElementById('font-toggle');
+  var syncFontBtn = function (serif) {
+    if (!fontBtn) return;
+    fontBtn.textContent = serif ? '✎ 宋体·Calibri' : '✎ 调字体';
+    fontBtn.setAttribute('aria-pressed', serif ? 'true' : 'false');
+    fontBtn.title = serif
+      ? '当前：思源宋体 + Calibri（点击切回手写体）'
+      : '当前：手写体（点击切换为思源宋体 + Calibri）';
+  };
+  if (fontBtn) {
+    syncFontBtn(document.documentElement.getAttribute('data-font') === 'serif');
+    fontBtn.addEventListener('click', function () {
+      var serif = document.documentElement.getAttribute('data-font') !== 'serif';
+      if (serif) {
+        document.documentElement.setAttribute('data-font', 'serif');
+      } else {
+        document.documentElement.removeAttribute('data-font');
+      }
+      try {
+        localStorage.setItem(FONT_KEY, serif ? 'serif' : 'hand');
+      } catch (e) {
+        /* 隐私模式下只临时切换，不记住 */
+      }
+      syncFontBtn(serif);
+    });
+  }
+
   /* ---------- 鼠标经过时掉几片茉莉花瓣 ---------- */
   var reduce =
     window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;

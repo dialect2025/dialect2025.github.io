@@ -22,7 +22,14 @@
   --wobble-2: 6px 20px 5px 18px / 18px 5px 20px 6px;
 
   --font-hand: "KaiTi", "STKaiti", "楷体", "Kaiti SC", "FZKai-Z03", "Comic Sans MS", "Segoe Print", cursive;
+  /* 西文 Calibri，中文思源宋体（系统没有思源宋体时退到宋体 / serif） */
+  --font-serif: "Calibri", "Source Han Serif SC", "Source Han Serif CN", "Noto Serif SC", "Noto Serif CJK SC", "思源宋体", "思源宋体 CN", "Songti SC", "STSong", "SimSun", serif;
   --font-mono: "Courier New", Consolas, "Lucida Console", monospace;
+}
+
+/* 点击「调字体」后由 JS 在 <html> 上切换 data-font="serif" */
+html[data-font="serif"] {
+  --font-hand: var(--font-serif);
 }
 
 * {
@@ -194,6 +201,7 @@ a:focus-visible,
   font-family: var(--font-hand);
   font-size: 17px;
   text-decoration: none;
+  cursor: pointer;
   border: 2px solid var(--ink);
   border-radius: 10px 4px 12px 5px / 5px 12px 4px 10px;
   box-shadow: 3px 3px 0 var(--ink);
@@ -804,6 +812,56 @@ a:focus-visible,
 
 .md th {
   background: var(--brand-soft);
+}
+
+/* 脚注 */
+.md .footnote-ref {
+  font-size: 0.72em;
+  line-height: 0;
+}
+
+.md .footnote-ref a {
+  display: inline-block;
+  padding: 0 3px;
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  color: var(--brand-dark);
+  text-decoration: none;
+  background: var(--brand-soft);
+  border-radius: 4px;
+}
+
+.md .footnote-ref a:hover {
+  background: var(--yellow);
+}
+
+.md .footnotes {
+  margin-top: 28px;
+  padding-top: 10px;
+  font-size: 14px;
+  color: var(--ink-soft);
+  border-top: 2px dashed var(--brand);
+}
+
+.md .footnotes ol {
+  margin: 8px 0 0;
+  padding-left: 1.7em;
+}
+
+.md .footnotes li {
+  margin: 6px 0;
+}
+
+.md .footnotes p {
+  display: inline;
+  margin: 4px 0;
+  text-indent: 0;
+}
+
+.md .footnote-backref {
+  margin-left: 2px;
+  font-size: 0.9em;
+  text-decoration: none;
 }
 
 /* 文章底部导航 */
