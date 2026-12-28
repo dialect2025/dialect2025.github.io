@@ -49,6 +49,10 @@ function pad2(n) {
   return String(n).padStart(2, '0');
 }
 
+function formatLocalDate(d) {
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+
 /* ---------------------------- 读取 Markdown --------------------------- */
 
 function parseFrontmatter(raw) {
@@ -101,17 +105,33 @@ function loadPosts() {
     .filter((f) => f.endsWith('.md'));
   return files
     .map((file) => {
-      const raw = fs.readFileSync(path.join(POSTS_SRC, file), 'utf8');
+      const filePath = path.join(POSTS_SRC, file);
+      const raw = fs.readFileSync(filePath, 'utf8');
       const { data, body } = parseFrontmatter(raw);
       const slug = data.slug || file.replace(/\.md$/, '');
+
+      // 没有 frontmatter 的文章：若第一行就是 "# 标题"，拿它当标题并去掉重复的 H1；
+      // 否则沿用文件名当标题（同音字表这类文章开头是普通文字，不能误取后面的 "# 韵母"）。
+      let title = data.title || '';
+      let postBody = body;
+      const trimmed = body.replace(/^\s+/, '');
+      if (!title) {
+        const h1 = trimmed.match(/^#\s+([^\n]+)/);
+        if (h1) {
+          title = h1[1].trim();
+          postBody = trimmed.slice(h1[0].length).replace(/^\s+/, '');
+        }
+      }
+
+      const stat = fs.statSync(filePath);
       return {
         slug,
-        title: data.title || slug,
-        date: data.date || '1970-01-01',
+        title: title || slug,
+        date: data.date || formatLocalDate(stat.mtime),
         tags: Array.isArray(data.tags) ? data.tags : data.tags ? [data.tags] : [],
         mood: data.mood || '',
-        excerpt: data.excerpt || makeExcerpt(body),
-        body,
+        excerpt: data.excerpt || makeExcerpt(postBody),
+        body: postBody,
       };
     })
     .sort((a, b) => String(b.date).localeCompare(String(a.date)));
@@ -120,39 +140,75 @@ function loadPosts() {
 /* ----------------------------- Markdown ------------------------------ */
 
 function renderInline(text) {
-  const codes = [];
-  let s = String(text).replace(/`([^`]+)`/g, (_, c) => {
-    codes.push(c);
-    return `%%CODE${codes.length - 1}%%`;
-  });
+  const keep = [];
+  const stash = (html) => {
+    keep.push(html);
+    return `@@KEEP${keep.length - 1}@@`;
+  };
+
+  let s = String(text);
+
+  // 行内代码：先保护起来，避免里面的 * _ < 被当成 Markdown/HTML
+  s = s.replace(/`([^`]+)`/g, (_, c) => stash(`<code>${escapeHtml(c)}</code>`));
+
+  // 允许正文里直接写行内 HTML（如 <sub>、<sup>、<br>），只保留标签本身
+  s = s.replace(/<\/?[a-zA-Z][a-zA-Z0-9-]*(?:\s[^<>]*?)?\/?>/g, (tag) => stash(tag));
 
   s = escapeHtml(s);
 
   s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_, alt, url) => {
-    return `<img src="${url}" alt="${alt}" loading="lazy">`;
+    return stash(`<img src="${url}" alt="${alt}" loading="lazy">`);
   });
   s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label, url) => {
-    return `<a href="${url}">${label}</a>`;
+    return stash(`<a href="${url}">${label}</a>`);
   });
-  s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-  s = s.replace(/~~([^~]+)~~/g, '<del>$1</del>');
-  s = s.replace(/\*([^*]+)\*/g, '<em>$1</em>');
 
-  s = s.replace(/%%CODE(\d+)%%/g, (_, i) => {
-    return `<code>${escapeHtml(codes[Number(i)])}</code>`;
-  });
+  // 只强调真正包裹文字的部分；像 *ɑŋ | *aŋ 这种音标星号保持原样
+  s = s.replace(/\*\*([^*\n]+?)\*\*/g, (m, c) =>
+    /^\s|\s$/.test(c) ? m : `<strong>${c}</strong>`
+  );
+  s = s.replace(/~~([^~\n]+?)~~/g, '<del>$1</del>');
+  s = s.replace(
+    /(^|[\s(\[（【，。；：、>])\*(?![\s*])([^*\n]*?[^\s*])\*(?=$|[\s)\]}）】，。；：、！？!?.,;:>])/g,
+    (m, pre, c) => `${pre}<em>${c}</em>`
+  );
+
+  s = s.replace(/@@KEEP(\d+)@@/g, (_, i) => keep[Number(i)]);
 
   return s;
 }
 
-function isBlockStart(line) {
+function splitTableRow(line) {
+  let s = String(line).trim();
+  if (s.startsWith('|')) s = s.slice(1);
+  if (s.endsWith('|')) s = s.slice(0, -1);
+  return s.split('|').map((c) => c.trim());
+}
+
+function isTableDelimiter(line) {
+  if (!line || !line.includes('-')) return false;
+  const cells = splitTableRow(line);
+  return cells.length > 0 && cells.every((c) => /^:?-{2,}:?$/.test(c));
+}
+
+function isTableStart(lines, i) {
+  if (i + 1 >= lines.length) return false;
+  const head = lines[i];
+  if (!head || !head.includes('|')) return false;
+  if (!isTableDelimiter(lines[i + 1])) return false;
+  return splitTableRow(head).length === splitTableRow(lines[i + 1]).length;
+}
+
+function isBlockStart(lines, i) {
+  const line = lines[i];
   return (
-    /^```/.test(line) ||
-    /^#{1,6}\s/.test(line) ||
+    /^\s{0,3}```/.test(line) ||
+    /^\s{0,3}#{1,6}\s+/.test(line) ||
     /^\s*>\s?/.test(line) ||
-    /^\s*[-*+]\s+/.test(line) ||
-    /^\s*\d+\.\s+/.test(line) ||
-    /^\s*([-*_])(\s*\1){2,}\s*$/.test(line)
+    /^\s{0,3}[-*+]\s+/.test(line) ||
+    /^\s{0,3}\d+\.\s+/.test(line) ||
+    /^\s*([-*_])(\s*\1){2,}\s*$/.test(line) ||
+    isTableStart(lines, i)
   );
 }
 
@@ -171,26 +227,30 @@ function renderBlocks(md) {
     }
 
     /* 代码块 */
-    const fence = line.match(/^```\s*([\w-]*)\s*$/);
+    const fence = line.match(/^\s{0,3}```\s*([\w-]*)\s*$/);
     if (fence) {
       i++;
       const lang = fence[1] || '';
       const buf = [];
-      while (i < lines.length && !/^```\s*$/.test(lines[i])) {
+      while (i < lines.length && !/^\s{0,3}```\s*$/.test(lines[i])) {
         buf.push(lines[i]);
         i++;
       }
       i++;
-      out.push(
-        `<pre><code${lang ? ` class="language-${lang}"` : ''}>${escapeHtml(
-          buf.join('\n')
-        )}</code></pre>`
-      );
+      if (lang.toLowerCase() === 'mermaid') {
+        out.push(`<div class="mermaid">\n${escapeHtml(buf.join('\n'))}\n</div>`);
+      } else {
+        out.push(
+          `<pre><code${lang ? ` class="language-${lang}"` : ''}>${escapeHtml(
+            buf.join('\n')
+          )}</code></pre>`
+        );
+      }
       continue;
     }
 
     /* 标题 */
-    const h = line.match(/^(#{1,6})\s+(.*)$/);
+    const h = line.match(/^\s{0,3}(#{1,6})\s+(.*)$/);
     if (h) {
       const level = h[1].length;
       out.push(`<h${level}>${renderInline(h[2].trim())}</h${level}>`);
@@ -202,6 +262,46 @@ function renderBlocks(md) {
     if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(line)) {
       out.push('<hr>');
       i++;
+      continue;
+    }
+
+    /* 表格（GFM 管道表格） */
+    if (isTableStart(lines, i)) {
+      const header = splitTableRow(lines[i]);
+      const dividers = splitTableRow(lines[i + 1]);
+      const aligns = dividers.map((c) => {
+        if (c.startsWith(':') && c.endsWith(':')) return 'center';
+        if (c.endsWith(':')) return 'right';
+        if (c.startsWith(':')) return 'left';
+        return '';
+      });
+      i += 2;
+
+      const rows = [];
+      while (i < lines.length && lines[i].trim() && lines[i].includes('|')) {
+        rows.push(splitTableRow(lines[i]));
+        i++;
+      }
+
+      const alignAttr = (idx) =>
+        aligns[idx] ? ` style="text-align:${aligns[idx]}"` : '';
+      const headHtml = header
+        .map((c, idx) => `<th${alignAttr(idx)}>${renderInline(c)}</th>`)
+        .join('');
+      const bodyHtml = rows
+        .map(
+          (row) =>
+            `<tr>${row
+              .map((c, idx) => `<td${alignAttr(idx)}>${renderInline(c)}</td>`)
+              .join('')}</tr>`
+        )
+        .join('');
+
+      out.push(
+        `<div class="table-wrap"><table><thead><tr>${headHtml}</tr></thead>${
+          bodyHtml ? `<tbody>${bodyHtml}</tbody>` : ''
+        }</table></div>`
+      );
       continue;
     }
 
@@ -217,10 +317,10 @@ function renderBlocks(md) {
     }
 
     /* 无序列表 */
-    if (/^\s*[-*+]\s+/.test(line)) {
+    if (/^\s{0,3}[-*+]\s+/.test(line)) {
       const items = [];
-      while (i < lines.length && /^\s*[-*+]\s+/.test(lines[i])) {
-        items.push(lines[i].replace(/^\s*[-*+]\s+/, ''));
+      while (i < lines.length && /^\s{0,3}[-*+]\s+/.test(lines[i])) {
+        items.push(lines[i].replace(/^\s{0,3}[-*+]\s+/, ''));
         i++;
       }
       out.push(
@@ -230,10 +330,10 @@ function renderBlocks(md) {
     }
 
     /* 有序列表 */
-    if (/^\s*\d+\.\s+/.test(line)) {
+    if (/^\s{0,3}\d+\.\s+/.test(line)) {
       const items = [];
-      while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
-        items.push(lines[i].replace(/^\s*\d+\.\s+/, ''));
+      while (i < lines.length && /^\s{0,3}\d+\.\s+/.test(lines[i])) {
+        items.push(lines[i].replace(/^\s{0,3}\d+\.\s+/, ''));
         i++;
       }
       out.push(
@@ -244,7 +344,11 @@ function renderBlocks(md) {
 
     /* 普通段落 */
     const buf = [];
-    while (i < lines.length && !blank(lines[i]) && !isBlockStart(lines[i])) {
+    while (i < lines.length && !blank(lines[i]) && !isBlockStart(lines, i)) {
+      buf.push(lines[i]);
+      i++;
+    }
+    if (buf.length === 0) {
       buf.push(lines[i]);
       i++;
     }
@@ -364,6 +468,25 @@ function htmlPage({ title, description, prefix = '', active = '', content }) {
   const pageTitle = title
     ? `${title} · ${SITE.name}`
     : `${SITE.name} · ${SITE.tagline}`;
+  const mermaidScript = content.includes('class="mermaid"')
+    ? `  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: 'base',
+      themeVariables: {
+        primaryColor: '#fde4ec',
+        primaryTextColor: '#3b2a33',
+        primaryBorderColor: '#eb507e',
+        lineColor: '#c23a63',
+        secondaryColor: '#ffe9a8',
+        tertiaryColor: '#fffdf7',
+        fontFamily: 'KaiTi, STKaiti, serif'
+      }
+    });
+  </script>
+`
+    : '';
   return `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -389,7 +512,7 @@ ${sidebar(prefix)}
     </div>
     ${footer()}
   </div>
-</body>
+${mermaidScript}</body>
 </html>
 `;
 }
@@ -568,6 +691,20 @@ function writeFileSafe(file, content) {
   fs.writeFileSync(file, content, 'utf8');
 }
 
+function copyAssets(srcDir, destDir) {
+  if (!fs.existsSync(srcDir)) return;
+  for (const entry of fs.readdirSync(srcDir, { withFileTypes: true })) {
+    const src = path.join(srcDir, entry.name);
+    const dest = path.join(destDir, entry.name);
+    if (entry.isDirectory()) {
+      copyAssets(src, dest);
+    } else if (!/\.md$/i.test(entry.name)) {
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      fs.copyFileSync(src, dest);
+    }
+  }
+}
+
 function main() {
   if (!fs.existsSync(POSTS_SRC)) {
     console.error('找不到 content/posts 文件夹，请确认目录结构。');
@@ -580,6 +717,9 @@ function main() {
   for (const f of fs.readdirSync(POSTS_OUT)) {
     if (f.endsWith('.html')) fs.unlinkSync(path.join(POSTS_OUT, f));
   }
+
+  // 把 content 里的图片等非 Markdown 资源复制到输出目录（如 ./XB.png -> posts/XB.png）
+  copyAssets(CONTENT_DIR, ROOT);
 
   writeFileSafe(path.join(ROOT, 'index.html'), buildIndex(posts));
   writeFileSafe(path.join(ROOT, 'archive.html'), buildArchive(posts));
