@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 64" width="440" height="64" role="img" aria-label="手绘茉莉花环">
+  <defs>
+    <g id="petal-set">
+      <path d="M0 0 C-7 -8 -9 -22 0 -30 C9 -22 7 -8 0 0 Z"/>
+      <path d="M0 0 C-7 -8 -9 -22 0 -30 C9 -22 7 -8 0 0 Z" transform="rotate(72)"/>
+      <path d="M0 0 C-7 -8 -9 -22 0 -30 C9 -22 7 -8 0 0 Z" transform="rotate(144)"/>
+      <path d="M0 0 C-7 -8 -9 -22 0 -30 C9 -22 7 -8 0 0 Z" transform="rotate(216)"/>
+      <path d="M0 0 C-7 -8 -9 -22 0 -30 C9 -22 7 -8 0 0 Z" transform="rotate(288)"/>
+    </g>
+    <g id="f">
+      <g fill="#fffdf7" stroke="#eb507e" stroke-width="2.4" stroke-linejoin="round">
+        <use href="#petal-set"/>
+      </g>
+      <circle r="5" fill="#ffe08a" stroke="#3b2a33" stroke-width="1.8"/>
+    </g>
+    <g id="l">
+      <path d="M0 0 C-9 4 -15 13 -15 23 C-5 19 1 11 0 0 Z" fill="#a8d5a2" stroke="#5d8a57" stroke-width="2" stroke-linejoin="round"/>
+    </g>
+  </defs>
+
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14 38 C 60 16, 100 56, 150 34 S 240 12, 290 34 S 380 58, 426 30" fill="none" stroke="#5d8a57" stroke-width="3"/>
+
+    <use href="#l" transform="translate(44 31) rotate(-42)"/>
+    <use href="#l" transform="translate(74 42) rotate(128) scale(0.85)"/>
+    <use href="#l" transform="translate(182 30) rotate(-30) scale(0.9)"/>
+    <use href="#l" transform="translate(206 36) rotate(150)"/>
+    <use href="#l" transform="translate(312 36) rotate(-38) scale(0.9)"/>
+    <use href="#l" transform="translate(342 44) rotate(135) scale(0.85)"/>
+    <use href="#l" transform="translate(404 32) rotate(-50) scale(0.8)"/>
+
+    <use href="#f" transform="translate(112 16) scale(0.62)"/>
+    <use href="#f" transform="translate(228 10) scale(0.54) rotate(8)"/>
+    <use href="#f" transform="translate(334 16) scale(0.6) rotate(-10)"/>
+
+    <circle cx="162" cy="38" r="2.6" fill="#eb507e"/>
+    <circle cx="264" cy="30" r="2.2" fill="#eb507e"/>
+    <circle cx="382" cy="42" r="2.6" fill="#eb507e"/>
+  </g>
+</svg>

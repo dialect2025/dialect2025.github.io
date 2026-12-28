@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 150" width="150" height="150">
+  <defs>
+    <g id="tile-flower">
+      <g fill="#fffdf7" stroke="#eb507e" stroke-width="2.6" stroke-linejoin="round">
+        <path d="M0 0 C-7 -8 -9 -22 0 -30 C9 -22 7 -8 0 0 Z"/>
+        <path d="M0 0 C-7 -8 -9 -22 0 -30 C9 -22 7 -8 0 0 Z" transform="rotate(72)"/>
+        <path d="M0 0 C-7 -8 -9 -22 0 -30 C9 -22 7 -8 0 0 Z" transform="rotate(144)"/>
+        <path d="M0 0 C-7 -8 -9 -22 0 -30 C9 -22 7 -8 0 0 Z" transform="rotate(216)"/>
+        <path d="M0 0 C-7 -8 -9 -22 0 -30 C9 -22 7 -8 0 0 Z" transform="rotate(288)"/>
+      </g>
+      <circle r="5" fill="#ffe08a" stroke="#3b2a33" stroke-width="2"/>
+    </g>
+    <g id="tile-leaf">
+      <path d="M0 0 C-9 4 -15 13 -15 23 C-5 19 1 11 0 0 Z" fill="#a8d5a2" stroke="#5d8a57" stroke-width="2" stroke-linejoin="round"/>
+    </g>
+  </defs>
+
+  <g opacity="0.4" stroke-linecap="round" stroke-linejoin="round">
+    <use href="#tile-flower" transform="translate(38 42) scale(0.5) rotate(10)"/>
+    <use href="#tile-leaf" transform="translate(54 58) rotate(58) scale(0.55)"/>
+    <use href="#tile-leaf" transform="translate(26 56) rotate(-130) scale(0.45)"/>
+
+    <use href="#tile-flower" transform="translate(112 106) scale(0.44) rotate(-15)"/>
+    <use href="#tile-leaf" transform="translate(98 88) rotate(-125) scale(0.5)"/>
+    <use href="#tile-leaf" transform="translate(126 90) rotate(40) scale(0.42)"/>
+
+    <use href="#tile-flower" transform="translate(120 34) scale(0.33) rotate(25)"/>
+    <use href="#tile-flower" transform="translate(30 118) scale(0.3) rotate(-30)"/>
+    <circle cx="74" cy="74" r="2" fill="#eb507e"/>
+    <circle cx="140" cy="66" r="1.8" fill="#eb507e"/>
+    <circle cx="14" cy="86" r="1.8" fill="#eb507e"/>
+  </g>
+</svg>
