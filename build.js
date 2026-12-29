@@ -53,6 +53,24 @@ function formatLocalDate(d) {
   return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 }
 
+// 生成安全的文章文件名/URL 片段：去掉 Markdown 标题标记和 Windows/URL 保留字符。
+function postSlug(raw) {
+  const slug = String(raw)
+    .trim()
+    .replace(/^#+\s*/, '')
+    .replace(/[\\/:*?"<>|#%]+/g, '-')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .replace(/\.+$/g, '');
+  return slug || 'post';
+}
+
+// 链接里对 slug 做 URL 编码，避免 #、空格等字符被浏览器当成锚点或截断路径。
+function postHref(slug, prefix = '') {
+  return `${prefix}posts/${encodeURIComponent(slug)}.html`;
+}
+
 /* ---------------------------- 读取 Markdown --------------------------- */
 
 function parseFrontmatter(raw) {
@@ -106,12 +124,20 @@ function loadPosts() {
   const files = fs
     .readdirSync(POSTS_SRC)
     .filter((f) => f.endsWith('.md'));
-  return files
-    .map((file) => {
+  const usedSlugs = new Set();
+  const posts = files.map((file) => {
       const filePath = path.join(POSTS_SRC, file);
       const raw = fs.readFileSync(filePath, 'utf8');
       const { data, body } = parseFrontmatter(raw);
-      const slug = data.slug || file.replace(/\.md$/, '');
+      const rawSlug = data.slug || file.replace(/\.md$/, '');
+      const baseSlug = postSlug(rawSlug);
+      let slug = baseSlug;
+      let n = 2;
+      while (usedSlugs.has(slug.toLowerCase())) {
+        slug = `${baseSlug}-${n}`;
+        n++;
+      }
+      usedSlugs.add(slug.toLowerCase());
 
       // 没有 frontmatter 的文章：若第一行就是 "# 标题"，拿它当标题并去掉重复的 H1；
       // 否则沿用文件名当标题（同音字表这类文章开头是普通文字，不能误取后面的 "# 韵母"）。
@@ -129,15 +155,15 @@ function loadPosts() {
       const stat = fs.statSync(filePath);
       return {
         slug,
-        title: title || slug,
+        title: title || baseSlug,
         date: data.date || formatLocalDate(stat.mtime),
         tags: Array.isArray(data.tags) ? data.tags : data.tags ? [data.tags] : [],
         mood: data.mood || '',
         excerpt: data.excerpt || makeExcerpt(postBody),
         body: postBody,
       };
-    })
-    .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+    });
+  return posts.sort((a, b) => String(b.date).localeCompare(String(a.date)));
 }
 
 /* ----------------------------- Markdown ------------------------------ */
@@ -844,7 +870,7 @@ function buildTagPage(entry) {
   const content = `
   <section class="panel">
     <h1 class="page-title">#${escapeHtml(entry.tag)}</h1>
-    <img class="divider" src="assets/img/divider.svg" alt="">
+    <img class="divider" src="../assets/img/divider.svg" alt="">
     <p class="archive-note">这个标签下共有 ${entry.posts.length} 篇文章。<a href="../tags.html">← 全部标签</a></p>
   </section>
   <div class="posts">
@@ -869,11 +895,11 @@ function postCard(post, index, prefix) {
         ${tagsHtml(post.tagEntries, prefix)}
       </div>
       <h2 class="post-title">
-        <a href="${prefix}posts/${post.slug}.html">${escapeHtml(post.title)}</a>
+        <a href="${postHref(post.slug, prefix)}">${escapeHtml(post.title)}</a>
         ${index === 0 ? '<span class="blink new-badge">NEW!</span>' : ''}
       </h2>
       <p class="post-excerpt">${escapeHtml(post.excerpt)}</p>
-      <a class="btn" href="${prefix}posts/${post.slug}.html">阅读全文 →</a>
+      <a class="btn" href="${postHref(post.slug, prefix)}">阅读全文 →</a>
     </article>`;
 }
 
@@ -921,7 +947,7 @@ function buildArchive(posts) {
           (p) =>
             `<li><span class="archive-date">${fmtDate(
               p.date
-            )}</span><a href="posts/${p.slug}.html">${escapeHtml(
+            )}</span><a href="${postHref(p.slug)}">${escapeHtml(
               p.title
             )}</a></li>`
         )
@@ -964,12 +990,12 @@ function buildPost(post, posts) {
   const older = posts[idx + 1];
 
   const prevLink = newer
-    ? `<a class="btn btn-small" href="${newer.slug}.html" title="${escapeHtml(
+    ? `<a class="btn btn-small" href="${encodeURIComponent(newer.slug)}.html" title="${escapeHtml(
         newer.title
       )}">← 上一篇</a>`
     : `<span class="post-nav-empty">← 已经是最新一篇啦</span>`;
   const nextLink = older
-    ? `<a class="btn btn-small" href="${older.slug}.html" title="${escapeHtml(
+    ? `<a class="btn btn-small" href="${encodeURIComponent(older.slug)}.html" title="${escapeHtml(
         older.title
       )}">下一篇 →</a>`
     : `<span class="post-nav-empty">已经是最早一篇啦 →</span>`;
