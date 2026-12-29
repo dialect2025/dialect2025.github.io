@@ -21,9 +21,9 @@ const POSTS_SRC = path.join(CONTENT_DIR, 'posts');
 const POSTS_OUT = path.join(ROOT, 'posts');
 
 const SITE = {
-  name: '花的笔记记录。',
+  name: '{被迫隐去名字}的笔记记录。',
   tagline: "Sisirapuspa Notebook",
-  marquee: '☁ 欢迎来阅读花的笔记 ✿ 留言请issue ✿ 本站最佳浏览分辨率 800×600 ☁',
+  marquee: '☁ 欢迎来阅读{被迫隐去名字}的笔记 ✿ 留言请issue ✿ 本站最佳浏览分辨率 800×600 ☁',
 };
 
 /* ------------------------------ 小工具 ------------------------------ */
@@ -641,7 +641,7 @@ function header(prefix, active) {
 function sidebar(prefix) {
   return `
   <section class="side-box">
-    <h3 class="side-title">花想告诉你的</h3>
+    <h3 class="side-title">{被迫隐去名字}想告诉你的</h3>
     <p>本站于 2026 年 12 月重新开张 ✿<br>谢谢你来阅读。</p>
     <p class="blink">★ NEW! 持续更新中 ★</p>
     <p class="tiny">“人是自己命运的主人！——Kim”</p>
@@ -705,7 +705,7 @@ function footer() {
     </div>
     <p class="tiny">（本站还没加入任何联盟，按钮是装样子的，就像我活着也是。）</p>
     <p>© Sisirapuspa/Talvikukka 最佳浏览环境：Windows 98 + IE 5.0 + 800×600</p>
-    <p>本站不使用 Cookie、不追踪访客、没有算法推荐，只有花。</p>
+    <p>本站不使用 Cookie、不追踪访客、没有算法推荐，只有{被迫隐去名字}。</p>
   </footer>`;
 }
 
@@ -741,6 +741,38 @@ function htmlPage({ title, description, prefix = '', active = '', content }) {
   <meta name="description" content="${escapeHtml(description || '手绘 90s 风格的个人小站')}">
   <meta name="author" content="Fleur">
   <link rel="icon" href="${prefix}assets/img/favicon.svg" type="image/svg+xml">
+  <script>
+    (function () {
+      var ua = (navigator.userAgent || '').toLowerCase();
+      var blockedTokens = [
+        'ucbrowser', 'ucweb', 'ubrowser', 'uc browser',
+        'quark',
+        'baidu', 'baiduboxapp', 'bidubrowser',
+        'micromessenger', 'wechat', 'wxwork',
+        'qqbrowser', 'mqqbrowser', 'qq/',
+        '360se', '360ee', '360browser', 'qihoo',
+        'huaweibrowser', 'huawei browser',
+        'miuibrowser', 'mibrowser', 'mi browser', 'xiaomibrowser', 'xiaomi browser',
+        'sogou', '2345', 'liebao', 'lbbrowser', 'maxthon',
+        'vivobrowser', 'vivo browser', 'heytapbrowser', 'oppobrowser', 'oppo browser',
+        'honorbrowser', 'honor browser', 'mzbrowser', 'mz browser',
+        'lenovobrowser', 'lenovo browser', 'alook', 'xbrowser',
+        'alipayclient', 'dingtalk', 'weibo', 'toutiao', 'douyin',
+        'bytedancewebview', 'newsarticle', 'aweme'
+      ];
+      var blocked = false;
+      for (var i = 0; i < blockedTokens.length; i++) {
+        if (ua.indexOf(blockedTokens[i]) !== -1) {
+          blocked = true;
+          break;
+        }
+      }
+      if (!blocked) return;
+      document.documentElement.style.display = 'none';
+      window.stop();
+      window.location.replace('about:blank');
+    })();
+  </script>
   <script>
     (function () {
       try {
@@ -918,7 +950,7 @@ ${cards}
   </div>`;
   return htmlPage({
     title: '',
-    description: '本站 · 一个手绘风格的个人小站，写点 Markdown，养几朵花。',
+    description: '本站 · 一个手绘风格的个人小站，写点 Markdown，养几朵{被迫隐去名字}。',
     prefix: '',
     active: 'home',
     content,
